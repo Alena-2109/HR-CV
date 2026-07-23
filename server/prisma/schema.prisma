@@ -1,0 +1,282 @@
+// CV Management System — relational schema.
+// Design rule from spec: NEVER store CV attribute sets as JSON. Attributes live in one
+// table and are referenced from others. A candidate's attribute value is a single MASTER
+// value (AttributeValue) reused by profile AND every CV. Editing in a CV edits the master.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CANDIDATE
+  RECRUITER
+  ADMIN
+}
+
+// Single-row site branding, editable by admins (app name, header title, logo, favicon).
+model SiteSetting {
+  id          Int      @id @default(1)
+  appName     String   @default("CV Management")
+  headerTitle String   @default("CV Management System")
+  logoUrl     String?
+  faviconUrl  String?
+  updatedAt   DateTime @updatedAt
+}
+
+enum AttributeType {
+  STRING // single-line plain text
+  TEXT // markdown
+  IMAGE // external cloud image url
+  NUMERIC
+  DATE
+  PERIOD // date range
+  BOOLEAN
+  SELECT // one-of-many dropdown
+}
+
+enum RuleOperator {
+  EQ
+  NEQ
+  GT
+  GTE
+  LT
+  LTE
+  CONTAINS
+  IS_TRUE
+  IS_FALSE
+}
+
+model User {
+  id           Int            @id @default(autoincrement())
+  email        String?        @unique
+  name         String
+  photoUrl     String?
+  roles        Role[]         @default([CANDIDATE])
+  blocked      Boolean        @default(false)
+  locale       String         @default("en")
+  theme        String         @default("light")
+  passwordHash String? // for local (email/password) auth
+  emailConfirmed Boolean      @default(false) // local-auth email confirmation
+  confirmToken String? // one-time email confirmation token
+  version      Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  identities   AuthIdentity[]
+  values       AttributeValue[]
+  projects     Project[]
+  cvs          Cv[]
+  posts        DiscussionPost[]
+  likes        Like[]
+}
+
+model AuthIdentity {
+  id         Int    @id @default(autoincrement())
+  provider   String // google | github | local
+  providerId String
+  userId     Int
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+}
+
+model Category {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique // canonical (primary language) name — also used as identity
+  nameRu     String? // secondary-language (Russian) name, shown when locale = ru
+  attributes Attribute[]
+}
+
+model Attribute {
+  id         Int             @id @default(autoincrement())
+  name       String          @unique // globally unique canonical (primary language) name
+  nameRu     String? // secondary-language (Russian) name, shown when locale = ru
+  type       AttributeType
+  categoryId Int
+  category   Category        @relation(fields: [categoryId], references: [id])
+  options    String[]        @default([]) // for SELECT — canonical option values
+  optionsRu  String[]        @default([]) // secondary-language labels, aligned by index with options
+  builtin    Boolean         @default(false) // Me-section fields; recruiters cannot delete
+  // optional field tuning (bonus)
+  maxLength  Int?
+  regex      String?
+  minValue   Float?
+  maxValue   Float?
+  version    Int             @default(0)
+  usageCount Int             @default(0) // for "recently/most used" ordering helper
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  values     AttributeValue[]
+  positions  PositionAttribute[]
+  rules      PositionAccessRule[]
+
+  @@index([categoryId])
+}
+
+// The single MASTER value of an attribute for a user. Reused by profile Info section and CVs.
+model AttributeValue {
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  attributeId      Int
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attribute        Attribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  valueString      String?
+  valueText        String?
+  valueNumber      Decimal?
+  valueDate        DateTime?
+  valuePeriodStart DateTime?
+  valuePeriodEnd   DateTime?
+  valueBool        Boolean?
+  valueImageUrl    String?
+  valueOption      String?
+
+  version          Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([userId, attributeId])
+  @@index([attributeId])
+}
+
+model Project {
+  id          Int          @id @default(autoincrement())
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  periodStart DateTime?
+  periodEnd   DateTime?
+  description String       @default("") // markdown
+  version     Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  tags        ProjectTag[]
+
+  @@index([userId])
+}
+
+model Tag {
+  id           Int               @id @default(autoincrement())
+  name         String            @unique
+  projects     ProjectTag[]
+  positionTags PositionProjectTag[]
+}
+
+model ProjectTag {
+  projectId Int
+  tagId     Int
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+  @@index([tagId])
+}
+
+model Position {
+  id               Int                  @id @default(autoincrement())
+  title            String // primary-language title
+  titleRu          String? // secondary-language (Russian) title, shown when locale = ru
+  shortDescription String               @default("") // primary-language description
+  shortDescriptionRu String?            // secondary-language (Russian) description
+  isPublic         Boolean              @default(true)
+  maxProjects      Int                  @default(3)
+  version          Int                  @default(0)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  attributes       PositionAttribute[]
+  accessRules      PositionAccessRule[]
+  projectTags      PositionProjectTag[]
+  cvs              Cv[]
+  posts            DiscussionPost[]
+
+  @@index([updatedAt])
+}
+
+model PositionAttribute {
+  positionId  Int
+  attributeId Int
+  order       Int       @default(0)
+  position    Position  @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  attribute   Attribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  @@id([positionId, attributeId])
+  @@index([attributeId])
+}
+
+model PositionAccessRule {
+  id          Int          @id @default(autoincrement())
+  positionId  Int
+  attributeId Int
+  operator    RuleOperator
+  valueString String?
+  valueNumber Float?
+  valueBool   Boolean?
+  valueDate   DateTime?
+  position    Position     @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  attribute   Attribute    @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  @@index([positionId])
+  @@index([attributeId])
+}
+
+model PositionProjectTag {
+  positionId Int
+  tagId      Int
+  position   Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([positionId, tagId])
+  @@index([tagId])
+}
+
+model Cv {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  positionId Int
+  hidden     Boolean  @default(false) // access lost => hidden, not deleted
+  version    Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position   Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  likes      Like[]
+
+  @@unique([userId, positionId]) // at most one CV per position per candidate
+  @@index([positionId])
+}
+
+model Like {
+  id          Int      @id @default(autoincrement())
+  cvId        Int
+  recruiterId Int
+  createdAt   DateTime @default(now())
+  cv          Cv       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  recruiter   User     @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+
+  @@unique([cvId, recruiterId]) // one like per recruiter per CV
+  @@index([cvId])
+}
+
+model DiscussionPost {
+  id         Int      @id @default(autoincrement())
+  positionId Int
+  authorId   Int
+  content    String // markdown
+  createdAt  DateTime @default(now())
+  position   Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([positionId, createdAt])
+}
+
+// session store table (connect-pg-simple) is created by that library's SQL, not Prisma.

@@ -1,0 +1,268 @@
+/* ============================================================================
+   CV Management — modern design system.
+   Layered on top of Bootstrap 5.3: design tokens, glass navbar, elevated cards,
+   gradient accents, smooth animations, refined dark mode, responsive tweaks.
+   ============================================================================ */
+
+:root {
+  --brand-1: #6366f1;
+  --brand-2: #8b5cf6;
+  --brand-3: #06b6d4;
+  --brand-grad: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #a855f7 100%);
+  --brand-grad-soft: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.12));
+
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --app-bg: #f4f5fb;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e8ebf1;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 6px 24px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 18px 48px rgba(16, 24, 40, 0.14);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Map Bootstrap primary to our brand. */
+  --bs-primary: #6366f1;
+  --bs-primary-rgb: 99, 102, 241;
+  --bs-link-color: #6366f1;
+  --bs-link-hover-color: #4f46e5;
+  --bs-border-radius: var(--radius-sm);
+}
+
+:root[data-bs-theme="dark"] {
+  --surface: #151a2c;
+  --surface-2: #10152340;
+  --app-bg: #0a0e1a;
+  --text: #e6eaf2;
+  --muted: #94a3b8;
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+  --bs-body-bg: #0a0e1a;
+  --bs-body-color: #e6eaf2;
+}
+
+/* ---- base ---------------------------------------------------------------- */
+* {
+  transition: background-color 0.35s var(--ease), border-color 0.35s var(--ease), color 0.25s var(--ease);
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 100% -10%, rgba(139, 92, 246, 0.10), transparent 60%),
+    radial-gradient(1000px 500px at -10% 10%, rgba(6, 182, 212, 0.08), transparent 55%),
+    var(--app-bg);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+
+h1, h2, h3, h4, h5, h6 { font-weight: 700; letter-spacing: -0.02em; }
+
+::selection { background: rgba(99, 102, 241, 0.25); }
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(120, 130, 160, 0.35); border-radius: 20px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(120, 130, 160, 0.6); background-clip: content-box; }
+
+/* ---- navbar (glass) ------------------------------------------------------ */
+.navbar {
+  background: color-mix(in srgb, var(--surface) 78%, transparent) !important;
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-sm);
+}
+.navbar-brand {
+  font-weight: 800;
+  font-size: 1.25rem;
+  background: var(--brand-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.navbar .nav-link {
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 0.4rem 0.75rem !important;
+  position: relative;
+}
+.navbar .nav-link:hover { background: var(--brand-grad-soft); color: var(--brand-1) !important; }
+
+/* ---- cards --------------------------------------------------------------- */
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+.card:hover { box-shadow: var(--shadow-md); }
+.hover-lift:hover, .card.lift:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+
+/* ---- buttons ------------------------------------------------------------- */
+.btn { border-radius: 10px; font-weight: 600; transition: transform 0.15s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease), filter 0.2s var(--ease); }
+.btn:active { transform: translateY(1px) scale(0.99); }
+.btn-primary {
+  border: none;
+  background: var(--brand-grad);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
+}
+.btn-primary:hover, .btn-primary:focus { filter: brightness(1.06); box-shadow: 0 10px 24px rgba(99, 102, 241, 0.45); transform: translateY(-1px); }
+.btn-outline-secondary, .btn-outline-danger, .btn-outline-dark { border-radius: 10px; }
+.btn-outline-secondary:hover { transform: translateY(-1px); }
+.btn-sm { border-radius: 8px; }
+
+/* ---- forms --------------------------------------------------------------- */
+.form-control, .form-select {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 0.5rem 0.8rem;
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--brand-1);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+}
+.form-switch .form-check-input:checked { background-color: var(--brand-1); border-color: var(--brand-1); }
+.input-group-text { border-radius: var(--radius-sm); }
+
+/* ---- tables -------------------------------------------------------------- */
+.table {
+  --bs-table-bg: transparent;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table > thead th {
+  border-bottom: 1px solid var(--border);
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 0.7rem 0.75rem;
+}
+.table > tbody > tr { transition: background 0.2s var(--ease); }
+.table > tbody > tr:hover { background: var(--brand-grad-soft); }
+.table td { padding: 0.7rem 0.75rem; vertical-align: middle; border-color: var(--border); }
+.clickable-row { cursor: pointer; }
+.clickable-row:hover { box-shadow: inset 3px 0 0 var(--brand-1); }
+
+/* Wrap tables in a rounded surface where used inside cards. */
+.table-responsive { border-radius: var(--radius-sm); }
+
+/* ---- tabs ---------------------------------------------------------------- */
+.nav-tabs { border-bottom: 1px solid var(--border); gap: 0.25rem; }
+.nav-tabs .nav-link {
+  border: none;
+  border-radius: 10px 10px 0 0;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0.6rem 1rem;
+}
+.nav-tabs .nav-link:hover { color: var(--brand-1); background: var(--brand-grad-soft); }
+.nav-tabs .nav-link.active {
+  color: var(--brand-1);
+  background: transparent;
+  border-bottom: 2px solid var(--brand-1);
+}
+
+/* ---- badges, alerts, modals, list-group ---------------------------------- */
+.badge { font-weight: 600; border-radius: 8px; padding: 0.35em 0.6em; }
+.alert { border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.modal-content { border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+.list-group-item { border-color: var(--border); }
+.list-group-item-action:hover { background: var(--brand-grad-soft); }
+.dropdown-menu { border-radius: var(--radius-sm); border: 1px solid var(--border); box-shadow: var(--shadow-md); }
+.dropdown-item.active, .dropdown-item:active { background: var(--brand-1); }
+
+/* ---- stat cards (home) --------------------------------------------------- */
+.stat-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(180deg, var(--brand-grad-soft), transparent),
+    var(--surface);
+  overflow: hidden;
+  position: relative;
+}
+.stat-card::before {
+  content: "";
+  position: absolute; inset: 0 0 auto 0; height: 3px;
+  background: var(--brand-grad);
+}
+.stat-value {
+  font-size: 1.9rem; font-weight: 800; line-height: 1;
+  background: var(--brand-grad);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.stat-label { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+
+.section-title { font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+.section-title::before { content: ""; width: 4px; height: 1.1em; border-radius: 4px; background: var(--brand-grad); }
+
+/* ---- CV / misc ----------------------------------------------------------- */
+.empty-value { color: #ef4444; font-style: italic; font-weight: 500; }
+.cv-section { border-bottom: 1px solid var(--border); padding: 0.85rem 0; }
+.discussion-post {
+  border-left: 3px solid var(--brand-1);
+  background: var(--surface);
+  border-radius: 0 12px 12px 0;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.75rem;
+  box-shadow: var(--shadow-sm);
+}
+.tag-cloud { padding: 1rem; }
+.w-md-editor { border-radius: var(--radius-sm) !important; box-shadow: none !important; border: 1px solid var(--border) !important; }
+.wmde-markdown { --color-canvas-default: transparent; background: transparent; }
+
+/* react-select theming to match */
+.rs__control { border-radius: var(--radius-sm) !important; border-color: var(--border) !important; min-height: 40px; }
+.rs__control--is-focused { border-color: var(--brand-1) !important; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important; }
+.rs__multi-value { background: var(--brand-grad-soft) !important; border-radius: 8px !important; }
+
+/* ---- animations ---------------------------------------------------------- */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+.page-enter { animation: fadeInUp 0.45s var(--ease) both; }
+.card { animation: pop 0.4s var(--ease) both; }
+.modal.show .modal-dialog { animation: fadeInUp 0.3s var(--ease) both; }
+
+/* Staggered reveal for grids of cards. */
+.stagger > * { animation: fadeInUp 0.5s var(--ease) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.03s; }
+.stagger > *:nth-child(2) { animation-delay: 0.08s; }
+.stagger > *:nth-child(3) { animation-delay: 0.13s; }
+.stagger > *:nth-child(4) { animation-delay: 0.18s; }
+.stagger > *:nth-child(5) { animation-delay: 0.23s; }
+.stagger > *:nth-child(6) { animation-delay: 0.28s; }
+
+/* ---- responsive ---------------------------------------------------------- */
+@media (max-width: 768px) {
+  .stat-value { font-size: 1.5rem; }
+  h4 { font-size: 1.2rem; }
+  .navbar .nav-link { padding: 0.5rem 0.6rem !important; }
+  .card-body { padding: 1rem; }
+}
+@media (max-width: 576px) {
+  .table > thead th, .table td { padding: 0.55rem 0.5rem; font-size: 0.9rem; }
+}
+
+/* Respect reduced-motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+  *, .page-enter, .card, .stagger > * { animation: none !important; transition: none !important; }
+}
